@@ -1,0 +1,82 @@
+name: Deploy to VPS
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Deploy to VPS via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: 187.124.39.100
+          username: root
+          key: ${{ secrets.DEPLOY_KEY }}
+          script: |
+            set -e
+            cd /opt/flask-app
+
+            # Backup current app
+            if [ -d current ]; then
+              rm -rf previous 2>/dev/null || true
+              mv current previous
+            fi
+
+            # Clone/update repo
+            if [ -d repo ]; then
+              cd repo && git pull
+            else
+              git clone https://github.com/${{ github.repository }}.git repo
+              cd repo
+            fi
+
+            # Setup virtual env
+            cd /opt/flask-app
+            python3 -m venv venv 2>/dev/null || true
+            source venv/bin/activate
+            pip install -r repo/requirements.txt --quiet
+
+            # Copy to current
+            cp -r repo /opt/flask-app/current
+
+            # Restart service
+            if systemctl is-active --quiet flask-app; then
+              systemctl restart flask-app
+            else
+              cat > /etc/systemd/system/flask-app.service << 'SERVICEFILE'
+[Unit]
+Description=Flask App
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/flask-app/current
+ExecStart=/opt/flask-app/venv/bin/gunicorn -w 4 -b 0.0.0.0:5000 run:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+SERVICEFILE
+              systemctl daemon-reload
+              systemctl enable flask-app
+              systemctl start flask-app
+            fi
+
+            echo "Deploy complete!"
