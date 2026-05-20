@@ -1,7 +1,13 @@
+import os
 from flask import Flask, render_template, jsonify
 
 def create_app():
-    app = Flask(__name__)
+    # Ensure template and static folders are resolved from project root, not the app package
+    base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+    app = Flask(__name__,
+                template_folder=os.path.join(base_dir, 'templates'),
+                static_folder=os.path.join(base_dir, 'static'),
+                static_url_path='/static')
 
     @app.route('/')
     def home():
