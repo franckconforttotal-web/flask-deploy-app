@@ -24,17 +24,24 @@ def generar_factura(cliente="Confort Total BCN", concepto="Servicio de Instalaci
     ACCENT = (37, 99, 235)
     DARK = (30, 30, 60)
     GRAY = (100, 116, 139)
+    ORANGE = (244, 105, 20)
 
-    # Header
+    # Header bar
     pdf.set_fill_color(*ACCENT)
     pdf.rect(0, 0, 210, 8, 'F')
+
+    # Logo
+    logo_path = "/root/logo-confort-total-bcn.jpg"
+    if os.path.exists(logo_path):
+        pdf.image(logo_path, x=10, y=12, w=18, h=18)
+
     pdf.set_y(20)
     pdf.set_font('Helvetica', 'B', 24)
     pdf.set_text_color(*DARK)
     pdf.cell(0, 10, 'FACTURA', new_x="LMARGIN", new_y="NEXT")
     pdf.set_font('Helvetica', '', 10)
     pdf.set_text_color(*GRAY)
-    pdf.cell(0, 5, 'Total Comfort BCN  |  Org ID: 925073211', new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 5, 'Confort Total BCN  |  Calle Industria 19, Sant Boi de Llobregat, Barcelona', new_x="LMARGIN", new_y="NEXT")
     pdf.set_draw_color(*ACCENT)
     pdf.set_line_width(0.5)
     pdf.line(10, pdf.get_y()+3, 200, pdf.get_y()+3)
