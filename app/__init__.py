@@ -1,14 +1,14 @@
-from flask import Flask
+from flask import Flask, render_template, jsonify
 
 def create_app():
     app = Flask(__name__)
-    
+
     @app.route('/')
     def home():
-        return "<h1>Hello from Hermes Deploy!</h1><p>Deployed via GitHub Actions 🚀</p>"
-    
+        return render_template('index.html')
+
     @app.route('/health')
     def health():
-        return {"status": "healthy", "version": "1.0.0"}
-    
+        return jsonify({"status": "healthy", "version": "1.0.0"})
+
     return app
